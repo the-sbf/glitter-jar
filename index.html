@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Glitter Jar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal:#1D9E75; --teal-light:#E1F5EE; --teal-dark:#0F6E56;
+      --amber:#EF9F27; --amber-light:#FAEEDA; --amber-dark:#854F0B;
+      --coral:#D85A30; --coral-light:#FAECE7; --coral-dark:#993C1D;
+      --purple:#7F77DD; --purple-light:#EEEDFE; --purple-dark:#534AB7;
+      --blue:#378ADD; --blue-light:#E6F1FB; --blue-dark:#0C447C;
+      --text:#1a1a18; --text-2:#5a5a56; --text-3:#9a9a94;
+      --surface:#f7f6f2; --white:#ffffff; --border:rgba(0,0,0,0.09);
+      --radius:14px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);min-height:100vh}
+
+    .screen{display:none;min-height:100vh;padding:48px 20px 64px;justify-content:center}
+    .screen.active{display:flex}
+    .col{width:100%;max-width:480px;display:flex;flex-direction:column;align-items:center}
+
+    /* Progress dots — 4 steps */
+    .progress{display:flex;gap:8px;align-items:center;margin-bottom:36px}
+    .pdot{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,0.12);transition:background .3s,transform .3s}
+    .pdot.active{background:var(--text);transform:scale(1.3)}
+    .pdot.done{background:var(--teal)}
+
+    .eyebrow{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:10px;text-align:center}
+    h1{font-family:'DM Serif Display',Georgia,serif;font-size:34px;font-weight:400;line-height:1.15;text-align:center;margin-bottom:14px}
+    h2{font-family:'DM Serif Display',Georgia,serif;font-size:26px;font-weight:400;line-height:1.2;margin-bottom:10px}
+    .intro{font-size:15px;line-height:1.72;color:var(--text-2);text-align:center;max-width:380px;margin-bottom:28px;font-weight:300}
+
+    .jar-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:24px}
+    canvas{display:block}
+
+    .meter-row{display:flex;align-items:center;gap:12px;width:220px}
+    .m-label{font-size:12px;color:var(--text-3);width:44px}
+    .m-track{flex:1;height:4px;border-radius:2px;background:rgba(0,0,0,0.08);overflow:hidden}
+    .m-fill{height:100%;border-radius:2px;transition:width .5s ease,background .5s ease}
+    .m-word{font-size:12px;font-weight:500;min-width:88px;text-align:right;transition:color .5s}
+
+    .callout{width:100%;max-width:440px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:20px 22px;margin-bottom:28px}
+    .callout p{font-size:14px;line-height:1.75;color:var(--text-2);font-weight:300}
+    .callout p+p{margin-top:10px}
+
+    .section-label{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:10px;width:100%;max-width:440px}
+
+    .timeline{display:flex;flex-direction:column;gap:6px;width:100%;max-width:440px;margin-bottom:20px}
+    .t-item{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--white);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:background .15s,border-color .15s,opacity .3s,transform .1s;user-select:none}
+    .t-item:hover{background:rgba(0,0,0,0.03);border-color:rgba(0,0,0,0.16)}
+    .t-item:active{transform:scale(.98)}
+    .t-item.spent{opacity:.28;pointer-events:none}
+    .t-item.spent .t-dot{background:var(--coral)!important}
+    .t-time{font-size:11px;font-weight:500;color:var(--text-3);min-width:40px;font-variant-numeric:tabular-nums}
+    .t-text{font-size:13px;color:var(--text-2);flex:1;line-height:1.4}
+    .t-dot{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,0.12);flex-shrink:0;transition:background .3s}
+
+    .nudge{width:100%;max-width:440px;display:none;margin-bottom:16px}
+    .nudge.show{display:block}
+
+    .btn{padding:10px 22px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;border:1px solid var(--border);border-radius:var(--radius);background:var(--white);color:var(--text-2);cursor:pointer;transition:background .15s,transform .1s}
+    .btn:hover{background:rgba(0,0,0,0.04)}
+    .btn:active{transform:scale(.97)}
+    .btn-primary{background:var(--text);color:var(--white);border-color:var(--text);padding:11px 26px}
+    .btn-primary:hover{background:#2e2e2c}
+
+    .divider{width:100%;border:none;border-top:1px solid var(--border);margin:4px 0 22px}
+
+    /* Screen 3 — maths test */
+    .jar-mini-wrap{display:flex;gap:18px;align-items:center;width:100%;max-width:440px;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:18px}
+    .jar-mini-info{flex:1}
+    .jm-label{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px}
+    .jm-state{font-size:20px;font-weight:500;margin-bottom:3px}
+    .jm-pct{font-size:12px;color:var(--text-3);margin-bottom:10px}
+    .jm-track{height:4px;border-radius:2px;background:rgba(0,0,0,0.08);overflow:hidden}
+    .jm-fill{height:100%;border-radius:2px;transition:width .6s ease,background .6s ease}
+
+    .test-hero{width:100%;max-width:440px;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:24px 22px 20px;margin-bottom:18px;text-align:center}
+    .subject-tag{display:inline-block;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:20px;background:var(--coral-light);color:var(--coral-dark);border:1px solid rgba(216,90,48,0.2);margin-bottom:14px}
+    .test-hero p{font-size:14px;color:var(--text-2);font-weight:300;line-height:1.65}
+    .q-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:6px;display:flex;align-items:flex-start;gap:12px;width:100%;max-width:440px}
+    .q-num{font-size:12px;font-weight:500;color:var(--text-3);min-width:20px;padding-top:2px}
+    .q-math{font-size:14px;color:var(--text);line-height:1.45;margin-bottom:6px}
+    .q-thought{font-size:13px;font-style:italic;color:var(--text-3);line-height:1.5}
+
+    /* Screen 4 — carousel */
+    .carousel{width:100%;max-width:440px;margin-bottom:16px}
+    .c-slide{display:none;border-radius:var(--radius);padding:26px 24px 24px;animation:cFade .3s ease}
+    .c-slide.active{display:block}
+    @keyframes cFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Slide colours */
+    .c-slide-1{background:#E6F1FB;border:1px solid rgba(55,138,221,0.2)}
+    .c-slide-1 .c-count{color:#185FA5}
+    .c-slide-1 .c-head{color:#0C447C}
+    .c-slide-1 .c-body{color:#185FA5}
+    .c-slide-1 .c-next{background:#378ADD;color:#fff;border:none}
+    .c-slide-1 .c-next:hover{background:#185FA5}
+
+    .c-slide-2{background:#EEEDFE;border:1px solid rgba(127,119,221,0.2)}
+    .c-slide-2 .c-count{color:#534AB7}
+    .c-slide-2 .c-head{color:#3C3489}
+    .c-slide-2 .c-body{color:#534AB7}
+    .c-slide-2 .c-next{background:#7F77DD;color:#fff;border:none}
+    .c-slide-2 .c-next:hover{background:#534AB7}
+
+    .c-slide-3{background:#E1F5EE;border:1px solid rgba(29,158,117,0.2)}
+    .c-slide-3 .c-count{color:#0F6E56}
+    .c-slide-3 .c-head{color:#085041}
+    .c-slide-3 .c-body{color:#0F6E56}
+    .c-slide-3 .c-next{background:#1D9E75;color:#fff;border:none}
+    .c-slide-3 .c-next:hover{background:#0F6E56}
+
+    .c-slide-4{background:#FAEEDA;border:1px solid rgba(239,159,39,0.2)}
+    .c-slide-4 .c-count{color:#854F0B}
+    .c-slide-4 .c-head{color:#633806;font-size:20px}
+    .c-list{list-style:none;padding:0;margin:16px 0 20px}
+    .c-list li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid rgba(186,117,23,0.15);font-size:13px;line-height:1.65;color:#633806;font-weight:300}
+    .c-list li:first-child{border-top:none;padding-top:0}
+    .c-list li strong{font-weight:500;color:#412402}
+    .c-bullet{width:6px;height:6px;border-radius:50%;background:#EF9F27;flex-shrink:0;margin-top:5px}
+    .c-slide-4 .c-next{background:#BA7517;color:#fff;border:none}
+    .c-slide-4 .c-next:hover{background:#854F0B}
+
+    .c-count{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+    .c-head{font-family:'DM Serif Display',Georgia,serif;font-size:22px;font-weight:400;line-height:1.25;margin-bottom:12px}
+    .c-body{font-size:14px;line-height:1.78;font-weight:300;margin-bottom:20px}
+    .c-next{width:100%;padding:12px;font-size:14px;font-family:'DM Sans',sans-serif;font-weight:500;border-radius:var(--radius);cursor:pointer;transition:background .15s}
+
+    .c-dots{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
+    .c-dot{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,0.13);cursor:pointer;transition:background .2s,transform .2s}
+    .c-dot.active{background:var(--text);transform:scale(1.3)}
+
+    @media (max-width: 480px) {
+      .screen { padding: 24px 16px 40px; }
+      .progress { margin-bottom: 20px; }
+      h1 { font-size: 26px; }
+      h2 { font-size: 22px; }
+      .intro { font-size: 14px; margin-bottom: 20px; }
+      .jar-wrap { gap: 10px; margin-bottom: 16px; }
+      .callout { padding: 16px 18px; margin-bottom: 20px; }
+      .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+      .btn-primary { padding: 12px 22px; }
+      .t-item { padding: 13px 14px; }
+      .meter-row { width: 100%; max-width: 220px; }
+      .c-slide { padding: 20px 18px 18px; }
+      .c-head { font-size: 19px; }
+      .test-hero { padding: 18px 16px 16px; }
+      .jar-mini-wrap { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ SCREEN 1 — Clear jar ══════════ -->
+<div class="screen active" id="s1">
+  <div class="col">
+    <div class="progress">
+      <div class="pdot active"></div><div class="pdot"></div>
+      <div class="pdot"></div><div class="pdot"></div>
+    </div>
+    <p class="eyebrow">Nervous system regulation</p>
+    <h1>The Glitter Jar</h1>
+    <p class="intro">Picture a jar of glitter and water. When it's still, the glitter settles — and everything is clear.</p>
+    <div class="jar-wrap">
+      <canvas id="c1" width="150" height="210"></canvas>
+      <div class="meter-row">
+        <span class="m-label">Clarity</span>
+        <div class="m-track"><div class="m-fill" id="mf1" style="width:96%;background:#1D9E75"></div></div>
+        <span class="m-word" id="mw1" style="color:#0F6E56">Clear</span>
+      </div>
+    </div>
+    <div class="callout">
+      <p>You slept well. The Glitter Jar is settled. This is what a regulated nervous system feels like — not the absence of feeling, but the capacity to see clearly and be fully present.</p>
+      <p>This is the version of you that can handle what the day brings. Now watch what happens.</p>
+    </div>
+    <button class="btn btn-primary" onclick="goS2()">See what happens next</button>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 2 — The morning ══════════ -->
+<div class="screen" id="s2">
+  <div class="col">
+    <div class="progress">
+      <div class="pdot done"></div><div class="pdot active"></div>
+      <div class="pdot"></div><div class="pdot"></div>
+    </div>
+    <p class="eyebrow">A normal school morning</p>
+    <h1>Then the day starts.</h1>
+    <p class="intro">Tap each moment as it happens. Watch what it does to the jar.</p>
+    <div class="jar-wrap">
+      <canvas id="c2" width="150" height="210"></canvas>
+      <div class="meter-row">
+        <span class="m-label">Clarity</span>
+        <div class="m-track"><div class="m-fill" id="mf2" style="width:96%;background:#1D9E75"></div></div>
+        <span class="m-word" id="mw2" style="color:#0F6E56">Clear</span>
+      </div>
+    </div>
+    <p class="section-label">This morning</p>
+    <div class="timeline">
+      <div class="t-item" onclick="addMoment(this)" data-key="sleep">
+        <span class="t-time">6:15am</span>
+        <span class="t-text">Alarm goes off. You barely slept.</span>
+        <span class="t-dot"></span>
+      </div>
+      <div class="t-item" onclick="addMoment(this)" data-key="breakfast">
+        <span class="t-time">6:40am</span>
+        <span class="t-text">No time for breakfast. Out the door.</span>
+        <span class="t-dot"></span>
+      </div>
+      <div class="t-item" onclick="addMoment(this)" data-key="transport">
+        <span class="t-time">6:58am</span>
+        <span class="t-text">Missed the bus. Had to scramble for a taxi.</span>
+        <span class="t-dot"></span>
+      </div>
+      <div class="t-item" onclick="addMoment(this)" data-key="uniform">
+        <span class="t-time">7:48am</span>
+        <span class="t-text">Told off at the gate for the wrong shoes.</span>
+        <span class="t-dot"></span>
+      </div>
+      <div class="t-item" onclick="addMoment(this)" data-key="argument">
+        <span class="t-time">7:54am</span>
+        <span class="t-text">Snapped at your friend. They went quiet.</span>
+        <span class="t-dot"></span>
+      </div>
+      <div class="t-item" onclick="addMoment(this)" data-key="test">
+        <span class="t-time">7:58am</span>
+        <span class="t-text">Someone reminds you — maths test. First period.</span>
+        <span class="t-dot"></span>
+      </div>
+    </div>
+    <div class="nudge" id="nudge2">
+      <button class="btn btn-primary" onclick="goS3()" style="width:100%;text-align:center">Continue</button>
+    </div>
+    <button class="btn" onclick="goS1()" style="font-size:12px;padding:7px 16px;color:var(--text-3);margin-top:4px">Back</button>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 3 — Maths test ══════════ -->
+<div class="screen" id="s3">
+  <div class="col">
+    <div class="progress">
+      <div class="pdot done"></div><div class="pdot done"></div>
+      <div class="pdot active"></div><div class="pdot"></div>
+    </div>
+
+    <div class="test-hero">
+      <div class="subject-tag">8:00am — First period</div>
+      <h2>Maths test.<br>40 minutes.</h2>
+      <p>The paper lands on your desk. You've done this material. You know it. But something isn't connecting the way it should.</p>
+    </div>
+
+    <div class="jar-mini-wrap">
+      <canvas id="c3" width="72" height="100"></canvas>
+      <div class="jar-mini-info">
+        <p class="jm-label">Your Glitter Jar right now</p>
+        <p class="jm-state" id="jm-state">—</p>
+        <p class="jm-pct" id="jm-pct"></p>
+        <div class="jm-track"><div class="jm-fill" id="jm-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <p class="section-label" style="width:100%;max-width:440px">What's going through your head</p>
+    <div class="q-card">
+      <span class="q-num">Q1</span>
+      <div style="flex:1">
+        <div class="q-math">Solve for x: &nbsp;3x + 7 = 22</div>
+        <div class="q-thought" id="qt1"></div>
+      </div>
+    </div>
+    <div class="q-card">
+      <span class="q-num">Q2</span>
+      <div style="flex:1">
+        <div class="q-math">A train travels at 60 km/h for 2.5 hours. How far?</div>
+        <div class="q-thought" id="qt2"></div>
+      </div>
+    </div>
+    <div class="q-card" style="margin-bottom:28px">
+      <span class="q-num">Q3</span>
+      <div style="flex:1">
+        <div class="q-math">Area of a circle, radius 5 cm.</div>
+        <div class="q-thought" id="qt3"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="goS4()" style="width:100%;max-width:440px;margin-bottom:12px">So what does this mean?</button>
+    <button class="btn" onclick="goS2()" style="font-size:12px;padding:7px 16px;color:var(--text-3)">Back</button>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 4 — Carousel ══════════ -->
+<div class="screen" id="s4">
+  <div class="col">
+    <div class="progress">
+      <div class="pdot done"></div><div class="pdot done"></div>
+      <div class="pdot done"></div><div class="pdot active"></div>
+    </div>
+
+    <div class="carousel" id="carousel">
+
+      <div class="c-slide c-slide-1 active" id="slide-0">
+        <div class="c-count">1 of 4</div>
+        <div class="c-head">This isn't about how smart you are.</div>
+        <div class="c-body">Your brain hasn't changed. You know this stuff — you went over it. But when your system is overwhelmed, it uses most of its energy just trying to cope. There's not much left for thinking. The test didn't get harder. Your Glitter Jar is just too full.</div>
+        <button class="c-next" onclick="nextSlide()">Next</button>
+      </div>
+
+      <div class="c-slide c-slide-2" id="slide-1">
+        <div class="c-count">2 of 4</div>
+        <div class="c-head">A shaken jar doesn't mean a broken one.</div>
+        <div class="c-body">Everyone's jar gets shaken — that's just life. The problem isn't the shake. It's when there's no time to settle between them. Shake after shake, and the water stays murky. From inside that, everything feels harder than it actually is.</div>
+        <button class="c-next" onclick="nextSlide()">Next</button>
+      </div>
+
+      <div class="c-slide c-slide-3" id="slide-2">
+        <div class="c-count">3 of 4</div>
+        <div class="c-head">Being regulated doesn't mean nothing bothers you.</div>
+        <div class="c-body">It means you have enough clarity to deal with what comes up — instead of just reacting to it. To actually read the question. To access what you know. To show up as yourself, not just whoever's left after the morning has taken everything out of you.</div>
+        <button class="c-next" onclick="nextSlide()">Next</button>
+      </div>
+
+      <div class="c-slide c-slide-4" id="slide-3">
+        <div class="c-count">4 of 4</div>
+        <div class="c-head">You can't always control what happens — but you can control how full the jar is when it does.</div>
+        <ul class="c-list">
+          <li><span class="c-bullet"></span><div><strong>Phone down before midnight.</strong> Sleep is how the jar resets. Without it, you start the day already shaken.</div></li>
+          <li><span class="c-bullet"></span><div><strong>Eat something.</strong> A body running on empty is already working harder before the day even starts.</div></li>
+          <li><span class="c-bullet"></span><div><strong>Leave with time to spare.</strong> Rushing is a shake you gave yourself.</div></li>
+        </ul>
+        <button class="c-next" onclick="goS5()">Finish</button>
+      </div>
+
+    </div>
+
+    <div class="c-dots">
+      <div class="c-dot active" onclick="goSlide(0)"></div>
+      <div class="c-dot" onclick="goSlide(1)"></div>
+      <div class="c-dot" onclick="goSlide(2)"></div>
+      <div class="c-dot" onclick="goSlide(3)"></div>
+    </div>
+
+    <button class="btn" onclick="goS3()" style="font-size:12px;padding:7px 16px;color:var(--text-3);margin-top:4px">Back</button>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 5 — The end ══════════ -->
+<div class="screen" id="s5">
+  <div class="col" style="justify-content:center;min-height:100vh;padding-top:0">
+
+    <div style="width:100%;max-width:440px;text-align:center;padding:0 8px">
+
+      <!-- Settled jar -->
+      <div style="display:flex;justify-content:center;margin-bottom:24px">
+        <canvas id="c5" width="100" height="140"></canvas>
+      </div>
+
+      <p class="eyebrow" style="margin-bottom:14px">You made it through</p>
+      <h1 style="font-size:28px;margin-bottom:16px">The jar can always clear.</h1>
+      <p style="font-size:15px;line-height:1.75;color:var(--text-2);font-weight:300;max-width:340px;margin:0 auto 32px">
+        Regulation isn't something you achieve once. It's something you return to — again and again, across an ordinary day. The more you practise it, the steadier your baseline becomes.
+      </p>
+
+      <!-- Three takeaways -->
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:36px;text-align:left">
+        <div style="background:var(--teal-light);border:1px solid rgba(29,158,117,0.2);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0;margin-top:5px"></div>
+          <p style="font-size:13px;line-height:1.65;color:var(--teal-dark);font-weight:400">Notice when your jar is getting full — that awareness is the first step.</p>
+        </div>
+        <div style="background:var(--purple-light);border:1px solid rgba(127,119,221,0.2);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--purple);flex-shrink:0;margin-top:5px"></div>
+          <p style="font-size:13px;line-height:1.65;color:var(--purple-dark);font-weight:400">Create space for it to settle — pause, breathe, step away for a moment.</p>
+        </div>
+        <div style="background:var(--amber-light);border:1px solid rgba(239,159,39,0.2);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;margin-top:5px"></div>
+          <p style="font-size:13px;line-height:1.65;color:var(--amber-dark);font-weight:400">Protect the conditions for a clear jar — sleep, food, time.</p>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="goS1()" style="width:100%;margin-bottom:12px">Start again</button>
+      <p style="font-size:12px;color:var(--text-3);line-height:1.6">Try adding only some of the morning moments.<br>See what a partially shaken jar looks like.</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const cv5=document.getElementById('c5'),cx5=cv5.getContext('2d');
+const p5=mkP5();
+
+function mkP5(){
+  const arr=[];
+  const COLS5=['#7F77DD','#5DCAA5','#D85A30','#EF9F27','#D4537E','#85B7EB','#F0997B','#9FE1CB'];
+  for(let i=0;i<60;i++){
+    const rx=12+Math.random()*76, ry=100+Math.random()*28;
+    arr.push({x:rx,y:ry,vx:0,vy:0,r:1.4+Math.random()*1.8,color:COLS5[i%8],restX:rx,restY:ry});
+  }
+  return arr;
+}
+
+function drawJar5(){
+  const W=100,H=140;cx5.clearRect(0,0,W,H);cx5.save();
+  const jx=10,jy=8,jw=80,jh=124;
+  function path(){cx5.beginPath();cx5.moveTo(jx+8,jy);cx5.lineTo(jx+jw-8,jy);cx5.quadraticCurveTo(jx+jw,jy,jx+jw,jy+8);cx5.lineTo(jx+jw+3,jy+jh-8);cx5.quadraticCurveTo(jx+jw+3,jy+jh,jx+jw-5,jy+jh);cx5.lineTo(jx+5,jy+jh);cx5.quadraticCurveTo(jx-3,jy+jh,jx-3,jy+jh-8);cx5.lineTo(jx,jy+8);cx5.quadraticCurveTo(jx,jy,jx+8,jy);cx5.closePath();}
+  path();cx5.fillStyle='rgba(210,226,244,0.3)';cx5.fill();
+  cx5.save();path();cx5.clip();
+  p5.forEach(p=>{cx5.beginPath();cx5.arc(p.x,p.y,p.r,0,Math.PI*2);cx5.fillStyle=p.color;cx5.globalAlpha=.88;cx5.fill();});
+  cx5.restore();path();cx5.strokeStyle='rgba(140,165,200,0.5)';cx5.lineWidth=1.2;cx5.stroke();cx5.restore();
+}
+
+function loop5(){
+  requestAnimationFrame(loop5);
+  p5.forEach(p=>{p.vy+=.025;p.vx*=.97;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;if(p.y>p.restY+1){p.y=p.restY+1;p.vy*=-.05}});
+  drawJar5();
+}
+loop5();
+
+const COLS=['#7F77DD','#5DCAA5','#D85A30','#EF9F27','#D4537E','#85B7EB','#F0997B','#9FE1CB'];
+const JAR_BOTTOM=192, JAR_FULL_TOP=22;
+
+function mkP(n,bt,bb){
+  const arr=[];
+  for(let i=0;i<n;i++){
+    const rx=24+Math.random()*102, ry=bt+Math.random()*(bb-bt);
+    arr.push({x:rx,y:ry,vx:0,vy:0,r:1.6+Math.random()*2.2,color:COLS[i%8],restX:rx,restY:ry});
+  }
+  return arr;
+}
+
+const cv1=document.getElementById('c1'),cx1=cv1.getContext('2d');
+const p1=mkP(100,JAR_BOTTOM-22,JAR_BOTTOM);
+
+const cv2=document.getElementById('c2'),cx2=cv2.getContext('2d');
+let bandTop=JAR_BOTTOM-22;
+let p2=mkP(100,bandTop,JAR_BOTTOM);
+let shk2=false,stl2=false,shT2=0,cl2=1.0,nShakes=0;
+
+const cv3=document.getElementById('c3'),cx3=cv3.getContext('2d');
+const TOTAL_SHAKES=6;
+
+function raiseBand(){
+  const prog=Math.min(nShakes/TOTAL_SHAKES,1);
+  bandTop=JAR_BOTTOM-22-prog*(JAR_BOTTOM-22-JAR_FULL_TOP);
+  p2.forEach(p=>{p.restY=bandTop+Math.random()*(JAR_BOTTOM-bandTop);p.restX=24+Math.random()*102;});
+}
+
+function drawJar(ctx,particles,clarity,ox,oy){
+  ctx.clearRect(0,0,150,210);ctx.save();ctx.translate(ox,oy);
+  const jx=16,jy=12,jw=118,jh=184,m=Math.max(0,1-clarity);
+  function path(){ctx.beginPath();ctx.moveTo(jx+10,jy);ctx.lineTo(jx+jw-10,jy);ctx.quadraticCurveTo(jx+jw,jy,jx+jw,jy+10);ctx.lineTo(jx+jw+4,jy+jh-10);ctx.quadraticCurveTo(jx+jw+4,jy+jh,jx+jw-6,jy+jh);ctx.lineTo(jx+6,jy+jh);ctx.quadraticCurveTo(jx-4,jy+jh,jx-4,jy+jh-10);ctx.lineTo(jx,jy+10);ctx.quadraticCurveTo(jx,jy,jx+10,jy);ctx.closePath();}
+  path();ctx.fillStyle=`rgba(${Math.round(210-m*18)},${Math.round(226-m*12)},${Math.round(244-m*40)},0.3)`;ctx.fill();
+  if(m>.05){ctx.save();ctx.globalAlpha=m*.75;ctx.fillStyle='rgba(160,178,210,1)';path();ctx.fill();ctx.restore();}
+  ctx.save();path();ctx.clip();
+  particles.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.color;ctx.globalAlpha=.88;ctx.fill();});
+  ctx.restore();path();ctx.strokeStyle='rgba(140,165,200,0.5)';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+}
+
+function drawMini(particles,clarity){
+  const W=72,H=100;cx3.clearRect(0,0,W,H);cx3.save();
+  const jx=7,jy=6,jw=56,jh=86,m=Math.max(0,1-clarity);
+  function path(){cx3.beginPath();cx3.moveTo(jx+5,jy);cx3.lineTo(jx+jw-5,jy);cx3.quadraticCurveTo(jx+jw,jy,jx+jw,jy+5);cx3.lineTo(jx+jw+2,jy+jh-5);cx3.quadraticCurveTo(jx+jw+2,jy+jh,jx+jw-3,jy+jh);cx3.lineTo(jx+3,jy+jh);cx3.quadraticCurveTo(jx-2,jy+jh,jx-2,jy+jh-5);cx3.lineTo(jx,jy+5);cx3.quadraticCurveTo(jx,jy,jx+5,jy);cx3.closePath();}
+  path();cx3.fillStyle=`rgba(${Math.round(210-m*18)},${Math.round(226-m*12)},${Math.round(244-m*40)},0.3)`;cx3.fill();
+  if(m>.05){cx3.save();cx3.globalAlpha=m*.75;cx3.fillStyle='rgba(160,178,210,1)';path();cx3.fill();cx3.restore();}
+  cx3.save();path();cx3.clip();
+  particles.forEach(p=>{cx3.beginPath();cx3.arc(p.x*(W/150),p.y*(H/210),p.r*0.48,0,Math.PI*2);cx3.fillStyle=p.color;cx3.globalAlpha=.88;cx3.fill();});
+  cx3.restore();path();cx3.strokeStyle='rgba(140,165,200,0.5)';cx3.lineWidth=1;cx3.stroke();cx3.restore();
+}
+
+function updateMeter(fId,wId,cl){
+  const pct=Math.round(cl*100),f=document.getElementById(fId),w=document.getElementById(wId);
+  f.style.width=pct+'%';
+  if(cl>.72){f.style.background='#1D9E75';w.style.color='#0F6E56';w.textContent='Clear';}
+  else if(cl>.42){f.style.background='#EF9F27';w.style.color='#854F0B';w.textContent='Murky';}
+  else{f.style.background='#D85A30';w.style.color='#993C1D';w.textContent='Dysregulated';}
+}
+
+function calcClarity(pp){return Math.max(0,1-(pp.reduce((s,p)=>s+Math.abs(p.y-p.restY)+Math.abs(p.x-p.restX),0)/pp.length)/70);}
+
+function loop1(){requestAnimationFrame(loop1);p1.forEach(p=>{p.vy+=.03;p.vx*=.97;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;if(p.y>p.restY+1){p.y=p.restY+1;p.vy*=-.06}});drawJar(cx1,p1,1.0,0,0);}
+loop1();
+
+function loop2(){
+  requestAnimationFrame(loop2);let ox=0,oy=0;
+  if(shk2){shT2+=.38;ox=Math.sin(shT2*3.4)*9*Math.exp(-shT2*.045);oy=Math.cos(shT2*2.6)*5*Math.exp(-shT2*.045);p2.forEach(p=>{p.vx+=(Math.random()-.5)*4.2;p.vy+=(Math.random()-.5)*4.2-.1;p.vx*=.86;p.vy*=.86;p.x+=p.vx;p.y+=p.vy;if(p.x<20){p.x=20;p.vx*=-.5}if(p.x>130){p.x=130;p.vx*=-.5}if(p.y<16){p.y=16;p.vy*=-.5}if(p.y>196){p.y=196;p.vy*=-.5}});if(shT2>90){shk2=false;shT2=0;}}
+  else if(stl2){let done=true;p2.forEach(p=>{p.vx+=(p.restX-p.x)*.032;p.vy+=(p.restY-p.y)*.032+.06;p.vx*=.80;p.vy*=.80;p.x+=p.vx;p.y+=p.vy;if(Math.abs(p.x-p.restX)>1.5||Math.abs(p.y-p.restY)>1.5)done=false;});if(done)stl2=false;}
+  else{p2.forEach(p=>{p.vy+=.04;p.vx*=.97;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;if(p.y>p.restY+2){p.y=p.restY+2;p.vy*=-.08}if(p.x<20){p.x=20;p.vx*=-.3}if(p.x>130){p.x=130;p.vx*=-.3}});}
+  cl2=calcClarity(p2);drawJar(cx2,p2,cl2,ox,oy);updateMeter('mf2','mw2',cl2);
+}
+loop2();
+
+function addMoment(el){
+  el.classList.add('spent');nShakes++;raiseBand();shk2=true;stl2=false;shT2=0;
+  if(nShakes>=6) setTimeout(()=>document.getElementById('nudge2').classList.add('show'),800);
+}
+
+// ── Carousel ──────────────────────────────────────────────────
+let currentSlide=0;
+function goSlide(n){
+  document.getElementById('slide-'+currentSlide).classList.remove('active');
+  document.querySelectorAll('.c-dot')[currentSlide].classList.remove('active');
+  currentSlide=n;
+  document.getElementById('slide-'+currentSlide).classList.add('active');
+  document.querySelectorAll('.c-dot')[currentSlide].classList.add('active');
+}
+function nextSlide(){if(currentSlide<3)goSlide(currentSlide+1);}
+
+// ── Navigation ────────────────────────────────────────────────
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function goS1(){
+  // reset morning state on restart
+  nShakes=0;shk2=false;stl2=false;shT2=0;
+  bandTop=JAR_BOTTOM-22;
+  p2.forEach(p=>{p.restY=bandTop+Math.random()*22;p.restX=24+Math.random()*102;p.x=p.restX;p.y=p.restY;p.vx=0;p.vy=0;});
+  document.querySelectorAll('.t-item').forEach(t=>t.classList.remove('spent'));
+  document.getElementById('nudge2').classList.remove('show');
+  show('s1');
+}
+function goS2(){show('s2');}
+function goS3(){
+  show('s3');
+  drawMini(p2,cl2);
+  const pct=Math.round(cl2*100);
+  const st=document.getElementById('jm-state'),pp=document.getElementById('jm-pct'),jf=document.getElementById('jm-fill');
+  jf.style.width=pct+'%';
+  if(cl2>.72){st.textContent='Clear';st.style.color='#0F6E56';jf.style.background='#1D9E75';}
+  else if(cl2>.42){st.textContent='Murky';st.style.color='#854F0B';jf.style.background='#EF9F27';}
+  else{st.textContent='Dysregulated';st.style.color='#993C1D';jf.style.background='#D85A30';}
+  pp.textContent=pct+'% clarity going in';
+  if(cl2>.72){document.getElementById('qt1').textContent='3x = 15, so x = 5. Fine.';document.getElementById('qt2').textContent='60 × 2.5 = 150km. Got it.';document.getElementById('qt3').textContent='π r² = π × 25 ≈ 78.5. Done.';}
+  else if(cl2>.42){document.getElementById('qt1').textContent='3x = 15... wait, is it 15? Yes... so x is... 5.';document.getElementById('qt2').textContent='Speed times time... 60 times... come on.';document.getElementById('qt3').textContent='Area formula... π r squared... wait, is it r or diameter...';}
+  else{document.getElementById('qt1').textContent='I know this. I\'ve done this. Why can\'t I think.';document.getElementById('qt2').textContent='My mind just went blank. Completely blank.';document.getElementById('qt3').textContent='How long have I been staring at this. How long is left.';}
+}
+function goS4(){show('s4');goSlide(0);}
+function goS5(){show('s5');}
+</script>
+</body>
+</html>
